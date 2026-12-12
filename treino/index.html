@@ -152,9 +152,7 @@ dialog.fechando::backdrop{animation:fundoSai .18s ease forwards}
 .tipobtn:active,.rirbtn:active{transform:scale(.9)}
 .tipobtn.t-feeder{background:color-mix(in srgb,#F59E0B 30%,var(--card))}
 .tipobtn.t-falha{background:color-mix(in srgb,#EF4444 30%,var(--card))}
-.tipobtn.t-drop{background:color-mix(in srgb,#8B5CF6 30%,var(--card))}
-.tipobtn.t-rest{background:color-mix(in srgb,#0EA5E9 30%,var(--card))}
-.tipobtn.t-parcial{background:color-mix(in srgb,#14B8A6 30%,var(--card))}
+.tipobtn.t-aquec{background:color-mix(in srgb,#0EA5E9 28%,var(--card))}
 .rirbtn{height:40px;border-radius:12px;border:1.5px solid var(--pillLine);background:var(--pill);color:var(--text);font-weight:800;font-size:15px;cursor:pointer;transition:transform .15s}
 .rirbtn.vazio{color:var(--muted);font-weight:500;border-style:dashed}
 .optsel{outline:2px solid var(--acc);outline-offset:-2px}
@@ -168,17 +166,12 @@ dialog.fechando::backdrop{animation:fundoSai .18s ease forwards}
 .av>span{overflow:hidden}
 .rostos i{overflow:hidden;position:relative}
 img.foto{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:50%;background:#fff}
-.okfoto{position:absolute;inset:0;border-radius:50%;background:color-mix(in srgb,var(--c) 82%,transparent);color:#fff;display:flex;align-items:center;justify-content:center;z-index:1}
+.okfoto{position:absolute;inset:0;border-radius:50%;background:var(--c);color:#fff;display:flex;align-items:center;justify-content:center;z-index:1}
 .okfoto svg{width:22px;height:22px}
 .rostos i:has(img.foto){background:#fff}
 /* "Trocar foto" */
 .fotoatual{display:flex;align-items:center;gap:14px;margin:4px 0 12px}
 .fotoatual .av{width:64px;height:64px;--p:100}
-.fotogrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;max-height:46vh;overflow:auto;margin:8px 0}
-.fotoop{border:0;background:var(--soft);border-radius:14px;padding:6px;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11px;color:var(--text);text-align:center;cursor:pointer;min-height:44px}
-.fotoop img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px;background:#fff}
-.fotoop span{line-height:1.2;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
-.fotoop:active{transform:scale(.95)}
 label.opt{cursor:pointer}
 /* % do treino concluído */
 .tdstats{grid-template-columns:repeat(4,1fr)!important}
@@ -400,57 +393,11 @@ function qtdTxt(e){var f=foodById(e.food);if(e.modo==='un'&&f&&f.u)return n1(e.q
 var EXS=['Peck Deck (Máquina)','Supino Reto (Máquina)','Supino Reto (Barra)','Supino Inclinado (Máquina)','Supino Inclinado (Halteres)','Crucifixo (Halteres)','Crossover Alto (Polia)','Crossover Baixo (Polia)','Desenvolvimento (Máquina)','Desenvolvimento Arnold (Halteres)','Elevação Lateral (Halteres)','Elevação Lateral (Polia)','Elevação Frontal (Halteres)','Crucifixo Invertido (Máquina)','Tríceps (Máquina)','Tríceps Unilateral (Polia)','Tríceps Corda (Polia)','Tríceps Overhead Corda (Polia)','Tríceps Testa (Barra)','Mergulho (Paralelas)','Puxada Frontal (Máquina)','Puxada Atrás da Nuca (Máquina)','Puxada Fechada (Máquina)','Barra Fixa','Remada Baixa (Máquina)','Remada Articulada (Máquina)','Remada Upperback (Máquina)','Remada Curvada (Barra)','Remada Unilateral (Halter)','Pulldown (Polia)','Rosca (Máquina)','Rosca Direta (Barra)','Rosca Martelo (Halteres)','Rosca Corda (Polia)','Rosca Scott (Máquina)','Agachamento Livre (Barra)','Agachamento Hack (Máquina)','Agachamento (Smith)','Leg Press (Máquina)','Cadeira Extensora (Máquina)','Cadeira Extensora Unilateral (Máquina)','Mesa Flexora (Máquina)','Cadeira Flexora (Máquina)','Stiff (Barra)','Glúteos (Máquina)','Elevação Pélvica (Barra)','Cadeira Abdutora (Máquina)','Cadeira Adutora (Máquina)','Panturrilha em Pé (Smith)','Panturrilha em Pé (Máquina)','Panturrilha Sentado (Máquina)','Abdominal (Polia)','Abdominal na Polia (Polia)','Abdominal Supra','Prancha','Esteira','Bicicleta'];
 
 /* ---------- fotos dos exercícios ----------
-   Fotos do free-exercise-db (github.com/yuhonas/free-exercise-db, domínio público / Unlicense).
-   FOTO_REGRAS liga o nome em português (minúsculo, sem acento) ao id do banco: vale a primeira regra que bater.
-   S.fotos[norm(nome)] guarda a escolha do usuário: 'db:<id>', uma foto dele ('data:image/jpeg…') ou '-' (sem foto). */
-var FOTO_BASE='https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/';
-var FOTO_REGRAS=[
-  [/peck ?deck|voador(?! invert)|fly.*maquina/,'Butterfly'],[/(crucifixo|voador) invertido.*halter/,'Reverse_Flyes'],[/(crucifixo|voador) invertido|reverse fly/,'Reverse_Machine_Flyes'],
-  [/crucifixo/,'Dumbbell_Flyes'],[/crossover baixo/,'Low_Cable_Crossover'],[/crossover|cross over/,'Cable_Crossover'],
-  [/supino inclinado.*halter/,'Incline_Dumbbell_Press'],[/supino inclinado.*smith/,'Smith_Machine_Incline_Bench_Press'],[/supino inclinado.*maquina/,'Leverage_Incline_Chest_Press'],[/supino inclinado/,'Barbell_Incline_Bench_Press_-_Medium_Grip'],
-  [/supino.*smith/,'Smith_Machine_Bench_Press'],[/supino.*halter/,'Dumbbell_Bench_Press'],[/supino.*maquina/,'Machine_Bench_Press'],[/supino/,'Barbell_Bench_Press_-_Medium_Grip'],
-  [/flexao|push ?up/,'Pushups'],[/arnold/,'Arnold_Dumbbell_Press'],[/desenvolvimento.*smith/,'Smith_Machine_Overhead_Shoulder_Press'],[/desenvolvimento.*maquina/,'Machine_Shoulder_Military_Press'],[/desenvolvimento/,'Dumbbell_Shoulder_Press'],
-  [/elevacao lateral.*(polia|cabo)/,'Cable_Seated_Lateral_Raise'],[/elevacao lateral/,'Side_Lateral_Raise'],[/elevacao frontal/,'Front_Dumbbell_Raise'],[/elevacao pelvica|hip thrust/,'Barbell_Hip_Thrust'],[/face ?pull/,'Face_Pull'],
-  [/triceps.*(overhead|frances|acima da cabeca).*corda|triceps.*corda.*(overhead|frances)/,'Cable_Rope_Overhead_Triceps_Extension'],[/triceps testa/,'Lying_Triceps_Press'],[/triceps corda/,'Triceps_Pushdown_-_Rope_Attachment'],
-  [/triceps.*(coice|kickback)/,'Tricep_Dumbbell_Kickback'],[/triceps unilateral/,'Cable_One_Arm_Tricep_Extension'],[/triceps.*maquina/,'Machine_Triceps_Extension'],[/triceps/,'Triceps_Pushdown'],[/mergulho|paralela/,'Dips_-_Triceps_Version'],
-  [/puxada.*nuca/,'Wide-Grip_Pulldown_Behind_The_Neck'],[/puxada.*(fechada|triangulo)/,'Close-Grip_Front_Lat_Pulldown'],[/puxada.*supinad/,'Underhand_Cable_Pulldowns'],[/puxada.*unilateral/,'One_Arm_Lat_Pulldown'],
-  [/pulldown|puxada.*(braco|bracos) estendido/,'Straight-Arm_Pulldown'],[/puxada/,'Wide-Grip_Lat_Pulldown'],[/barra fixa|pull ?up|chin ?up/,'Pullups'],
-  [/remada baixa/,'Seated_Cable_Rows'],[/remada articulada/,'Leverage_Iso_Row'],[/remada (upper|alta.*maquina)/,'Leverage_High_Row'],[/remada alta/,'Upright_Cable_Row'],[/remada.*smith/,'Smith_Machine_Bent_Over_Row'],
-  [/remada (cavalinho|t)/,'T-Bar_Row_with_Handle'],[/remada (unilateral|serrote)|serrote/,'One-Arm_Dumbbell_Row'],[/remada curvada|remada.*barra/,'Bent_Over_Barbell_Row'],[/remada/,'Seated_Cable_Rows'],
-  [/encolhimento.*halter/,'Dumbbell_Shrug'],[/encolhimento/,'Barbell_Shrug'],
-  [/rosca martelo.*(corda|polia)|rosca corda/,'Cable_Hammer_Curls_-_Rope_Attachment'],[/rosca martelo/,'Hammer_Curls'],[/rosca scott.*maquina/,'Machine_Preacher_Curls'],[/rosca scott.*polia/,'Cable_Preacher_Curl'],[/rosca scott/,'Preacher_Curl'],
-  [/rosca.*maquina/,'Machine_Bicep_Curl'],[/rosca.*(polia|cabo)/,'Standing_Biceps_Cable_Curl'],[/rosca.*halter/,'Dumbbell_Bicep_Curl'],[/rosca/,'Barbell_Curl'],
-  [/hack/,'Hack_Squat'],[/agachamento.*smith/,'Smith_Machine_Squat'],[/agachamento.*(goblet|taca)/,'Goblet_Squat'],[/agachamento/,'Barbell_Full_Squat'],[/afundo|passada|lunge/,'Dumbbell_Lunges'],
-  [/panturrilha.*sentad/,'Seated_Calf_Raise'],[/panturrilha.*smith/,'Smith_Machine_Calf_Raise'],[/panturrilha.*leg/,'Calf_Press_On_The_Leg_Press_Machine'],[/panturrilha/,'Standing_Calf_Raises'],
-  [/leg press/,'Leg_Press'],[/extensora/,'Leg_Extensions'],[/mesa flexora/,'Lying_Leg_Curls'],[/flexora/,'Seated_Leg_Curl'],
-  [/stiff.*halter/,'Stiff-Legged_Dumbbell_Deadlift'],[/stiff|terra romeno/,'Stiff-Legged_Barbell_Deadlift'],[/levantamento terra|^terra/,'Barbell_Deadlift'],
-  [/gluteo.*(polia|cabo)|coice.*polia/,'One-Legged_Cable_Kickback'],[/gluteo/,'Glute_Kickback'],[/abdutora/,'Thigh_Abductor'],[/adutora/,'Thigh_Adductor'],
-  [/abdominal.*(polia|corda)/,'Cable_Crunch'],[/prancha/,'Plank'],[/abdominal/,'Crunches'],
-  [/esteira|corrida/,'Running_Treadmill'],[/bicicleta|bike/,'Bicycling_Stationary'],[/corda de pular|pular corda/,'Rope_Jumping']];
-// palavras em português → como aparecem nos nomes em inglês do banco (para a busca de "Trocar foto")
-var FOTO_TRAD={supino:['press'],inclinado:['incline'],declinado:['decline'],reto:['bench'],rosca:['curl'],martelo:['hammer'],puxada:['pulldown'],remada:['row'],agachamento:['squat'],
-  elevacao:['raise'],frontal:['front'],desenvolvimento:['shoulder press','military'],panturrilha:['calf'],abdominal:['crunch'],crucifixo:['fly'],voador:['fly','butterfly'],
-  maquina:['machine','leverage','lever','smith'],halter:['dumbbell'],halteres:['dumbbell'],barra:['barbell'],polia:['cable'],cabo:['cable'],corda:['rope'],extensora:['leg extension'],
-  flexora:['leg curl'],gluteo:['glute'],gluteos:['glute'],prancha:['plank'],terra:['deadlift'],afundo:['lunge'],encolhimento:['shrug'],unilateral:['one-arm','one arm','single'],
-  peito:['chest'],ombro:['shoulder'],costas:['back'],perna:['leg'],invertido:['reverse'],fechada:['close-grip'],aberta:['wide-grip'],sentado:['seated'],'em pe':['standing'],
-  triceps:['tricep'],biceps:['bicep','curl'],mergulho:['dip'],flexao:['pushup','push-up'],esteira:['treadmill'],bicicleta:['bicycl','bike']};
-function fotoUrl(id){return FOTO_BASE+'exercises/'+id+'/0.jpg';}
-function fotoAuto(nome){var k=norm(nome);for(var i=0;i<FOTO_REGRAS.length;i++)if(FOTO_REGRAS[i][0].test(k))return FOTO_REGRAS[i][1];return '';}
-function fotoEx(nome){var f=S&&S.fotos&&S.fotos[norm(nome)];if(f==='-')return '';if(f)return f.indexOf('db:')===0?fotoUrl(f.slice(3)):f;var a=fotoAuto(nome);return a?fotoUrl(a):'';}
-// <img> da foto; se não carregar (sem internet, por exemplo), some e ficam as iniciais por baixo
-function fotoImg(nome){var u=fotoEx(nome);return u?'<img class="foto" src="'+esc(u)+'" alt="" loading="lazy" decoding="async" onerror="this.remove()">':'';}
-var FOTO_DB=null,fotoDbCarregando=false;
-function fotoBusca(q){var box=document.getElementById('fotoRes');if(!box)return;
-  if(!FOTO_DB){box.innerHTML='<div class="small" style="padding:10px 0">Carregando fotos…</div>';if(!fotoDbCarregando){fotoDbCarregando=true;
-    fetch(FOTO_BASE+'dist/exercises.json').then(function(r){return r.json();}).then(function(j){FOTO_DB=j.map(function(x){return {id:x.id,n:x.name.toLowerCase()+' '+(x.equipment||'')};});fotoBusca(document.getElementById('fotoQ')?document.getElementById('fotoQ').value:q);})
-    .catch(function(){fotoDbCarregando=false;var b=document.getElementById('fotoRes');if(b)b.innerHTML='<div class="small" style="padding:10px 0">Não deu para carregar as fotos agora. Confira a internet e tente de novo.</div>';});}return;}
-  var txt=norm(q).replace(/\(|\)/g,' '),grupos=[];
-  Object.keys(FOTO_TRAD).forEach(function(pt){if(pt.indexOf(' ')>0&&txt.indexOf(pt)>-1){grupos.push(FOTO_TRAD[pt]);txt=txt.replace(pt,' ');}});
-  txt.split(/\s+/).forEach(function(w){if(w.length<2||/^(de|da|do|na|no|em|com|e|a|o)$/.test(w))return;grupos.push(FOTO_TRAD[w]||[w]);});
-  var res=FOTO_DB.map(function(x){var p=0;grupos.forEach(function(g){if(g.some(function(s){return x.n.indexOf(s)>-1;}))p++;});return {x:x,p:p};})
-    .filter(function(r){return r.p>0;}).sort(function(a,b){return b.p-a.p||a.x.n.length-b.x.n.length;}).slice(0,24);
-  box.innerHTML=res.length?res.map(function(r){return '<button class="fotoop" data-act="fotoEscolhe" data-id="'+esc(r.x.id)+'"><img src="'+esc(fotoUrl(r.x.id))+'" alt="" loading="lazy" onerror="this.style.visibility=\'hidden\'"><span>'+esc(r.x.id.replace(/_/g,' '))+'</span></button>';}).join('')
-    :'<div class="small" style="padding:10px 0">Nada encontrado. Tente outra palavra, em português ou em inglês.</div>';}
+   Sem fotos prontas: o usuário não quer fotos de pessoas reais. A bolinha mostra as iniciais,
+   a não ser que ele tire ou escolha uma foto própria pelo "⋯ > Trocar foto".
+   S.fotos[norm(nome)] guarda essa foto ('data:image/jpeg…'). Valores antigos ('db:…', '-') são ignorados. */
+function fotoEx(nome){var f=S&&S.fotos&&S.fotos[norm(nome)];return f&&f.indexOf('data:image/')===0?f:'';}
+function fotoImg(nome){var u=fotoEx(nome);return u?'<img class="foto" src="'+esc(u)+'" alt="" decoding="async" onerror="this.remove()">':'';}
 // foto tirada pelo usuário: corta um quadrado no meio e reduz para 200 px (fica leve para salvar na conta)
 function fotoDoArquivo(arq,nome){var fr=new FileReader();fr.onload=function(){var im=new Image();im.onload=function(){var lado=Math.min(im.width,im.height),cv=document.createElement('canvas');cv.width=cv.height=200;
   cv.getContext('2d').drawImage(im,(im.width-lado)/2,(im.height-lado)/2,lado,lado,0,0,200,200);S.fotos[norm(nome)]=cv.toDataURL('image/jpeg',.8);sheet.close();commit();};im.src=fr.result;};fr.readAsDataURL(arq);}
@@ -572,11 +519,12 @@ function streak(){ // semanas seguidas com pelo menos 1 treino
 function sugerido(){var t=treinoById(S.semana[String(toD(TODAY).getDay())]);if(t)return t;
   // senão: o treino feito há mais tempo
   var best=null,bd='9999';S.treinos.forEach(function(x){var l=lastSessaoDe(x.id),d=l?l.data:'0000';if(d<bd){bd=d;best=x;}});return best;}
-// tipo de cada série: [chave, nome, sigla no botão, explicação]. "Feeder" (aproximação) não conta nas séries válidas.
-var TIPOS=[['normal','Normal','','Série de trabalho'],['feeder','Feeder','F','Aproximação / aquecimento: não conta como série válida'],['falha','Até a falha','FL','Foi até não conseguir mais nenhuma repetição (RIR 0)'],
-  ['drop','Drop set','D','Tirou peso e continuou sem descanso'],['rest','Rest-pause','RP','Pausa curta e mais algumas repetições'],['parcial','Parciais','P','Terminou com repetições parciais']];
+// tipo de cada série: [chave, nome, sigla no botão, explicação]. Aquecimento e feeder não contam nas séries válidas.
+// Tipos antigos (drop, rest-pause, parciais) que não existem mais aparecem como série normal.
+var TIPOS=[['normal','Normal','','Série de trabalho'],['aquec','Aquecimento','A','Aquecimento leve: não conta como série válida'],
+  ['feeder','Feeder','F','Aproximação para a carga de trabalho: não conta como série válida'],['falha','Até a falha','FL','Foi até não conseguir mais nenhuma repetição (RIR 0)']];
 function tipoSet(k){var t=TIPOS.find(function(x){return x[0]===k;})||TIPOS[0];return {k:t[0],nome:t[1],sig:t[2],ex:t[3]};}
-function valida(s){return s.tipo!=='feeder';}
+function valida(s){return s.tipo!=='feeder'&&s.tipo!=='aquec';}
 function exList(tid){return S.ativo&&S.ativo.treino===tid?S.ativo.ex:(treinoById(tid)||{ex:[]}).ex;}
 function ativoStats(){var v=0,n=0;if(S.ativo)S.ativo.ex.forEach(function(e){e.sets.forEach(function(s){if(s.ok){if(valida(s))n++;v+=s.carga*s.reps;}});});return {vol:v,n:n};}
 // copia uma série guardando tipo e reps em reserva (RIR)
@@ -871,7 +819,7 @@ function vTreino(tid){
       '<button class="kebab" data-act="menuEx" aria-label="Opções de '+esc(e.nome)+'">'+DOTS+'</button><button class="chev" data-act="toggleEx" data-id="'+e.id+'" aria-label="'+(open?'Fechar':'Abrir')+' '+esc(e.nome)+'" aria-expanded="'+open+'">'+(open?DOWN:RIGHT)+'</button></div>'+
       (open?'<div class="exbody'+(ui.abriu===e.id?' abrindo':'')+'"><textarea class="note" rows="1" data-note placeholder="Adicione anotações sobre o exercício...">'+esc(e.nota||'')+'</textarea>'+
         '<div class="sethead"><span></span><span>Tipo</span><span>Peso</span><span>Reps</span><span>RIR</span><span></span></div>'+
-        (function(){var nTrab=0;return e.sets.map(function(s,si){var tp=tipoSet(s.tipo),num=tp.k==='feeder'?'':++nTrab;
+        (function(){var nTrab=0;return e.sets.map(function(s,si){var tp=tipoSet(s.tipo),num=valida({tipo:tp.k})?++nTrab:'';
           return '<div class="setr'+(s.ok?' done':'')+'" data-si="'+si+'"><button class="circ" data-act="okSet" aria-pressed="'+!!s.ok+'" aria-label="Série '+(si+1)+' feita">'+(s.ok?CHECK:'')+'</button>'+
           '<button type="button" class="tipobtn t-'+tp.k+'" data-act="menuTipo" aria-label="Tipo da série '+(si+1)+': '+tp.nome+'. Toque para mudar">'+(tp.k==='normal'?num:tp.sig)+'</button>'+
           '<button type="button" class="pillbtn" data-act="pad" data-f="carga" aria-label="Peso da série '+(si+1)+': '+n1(s.carga)+' kg">'+n1(s.carga)+'<em>kg</em></button>'+
@@ -1212,16 +1160,11 @@ document.addEventListener('click',function(e){
   case 'rmSet':exList(ctxMenu.tid)[ctxMenu.xi].sets.splice(ctxMenu.si,1);commit();return;
   case 'menuEx':openSheet('<h2>'+esc(ex.nome)+'</h2><button class="opt" data-act="verEx">Ver evolução e gráficos</button><button class="opt" data-act="exFoto">Trocar foto</button><button class="opt" data-act="exUp">Mover para cima</button><button class="opt" data-act="exDown">Mover para baixo</button><button class="opt" data-act="exRen">Renomear</button><button class="opt danger" data-act="exDel">Remover do treino</button>',{xi:+xw.dataset.xi,tid:R.arg,nome:ex.nome});return;
   case 'verEx':location.hash='ex/'+encodeURIComponent(ctxMenu.nome);return;
-  case 'exFoto':var nf2=ctxMenu.nome,esc2=S.fotos[norm(nf2)],cf=(treinoById(ctxMenu.tid)||{}).cor;
-    openSheet('<h2>Foto: '+esc(nf2)+'</h2><div class="fotoatual" style="--c:'+corHex(cf)+'"><span class="av"><span>'+esc(iniciais(nf2))+fotoImg(nf2)+'</span></span><span class="small">'+(esc2==='-'?'Sem foto (só as iniciais).':esc2&&esc2.indexOf('data:')===0?'Foto sua.':esc2?'Foto escolhida por você.':fotoAuto(nf2)?'Foto escolhida automaticamente.':'Ainda sem foto.')+'</span></div>'+
-      '<label class="opt">📷 Tirar ou escolher uma foto sua<input type="file" id="fotoArq" accept="image/*" hidden></label>'+
-      '<label class="field">Buscar no banco de fotos<input type="search" id="fotoQ" value="'+esc(nf2.replace(/\(.*?\)/g,' ').trim()+' '+((nf2.match(/\((.*?)\)/)||[])[1]||''))+'" autocomplete="off" placeholder="Ex.: supino, rosca, leg press"></label>'+
-      '<div class="fotogrid" id="fotoRes"></div>'+
-      (esc2?'<button class="opt" data-act="fotoAutoVolta">↺ Voltar à foto automática</button>':'')+(esc2!=='-'?'<button class="opt" data-act="fotoNenhuma">Usar só as iniciais</button>':''),{nome:nf2,tid:ctxMenu.tid});
-    fotoBusca(document.getElementById('fotoQ').value);return;
-  case 'fotoEscolhe':S.fotos[norm(ctxMenu.nome)]='db:'+t.dataset.id;commit();return;
-  case 'fotoAutoVolta':delete S.fotos[norm(ctxMenu.nome)];commit();return;
-  case 'fotoNenhuma':S.fotos[norm(ctxMenu.nome)]='-';commit();return;
+  case 'exFoto':var nf2=ctxMenu.nome,tem=!!fotoEx(nf2),cf=(treinoById(ctxMenu.tid)||{}).cor;
+    openSheet('<h2>Foto: '+esc(nf2)+'</h2><div class="fotoatual" style="--c:'+corHex(cf)+'"><span class="av"><span>'+esc(iniciais(nf2))+fotoImg(nf2)+'</span></span><span class="small">'+(tem?'Foto sua.':'Sem foto: aparecem as iniciais.')+'</span></div>'+
+      '<label class="opt">📷 '+(tem?'Trocar por outra foto sua':'Tirar ou escolher uma foto sua')+'<input type="file" id="fotoArq" accept="image/*" hidden></label>'+
+      (tem?'<button class="opt" data-act="fotoNenhuma">Tirar a foto (usar as iniciais)</button>':''),{nome:nf2,tid:ctxMenu.tid});return;
+  case 'fotoNenhuma':delete S.fotos[norm(ctxMenu.nome)];commit();return;
   case 'exUp':case 'exDown':var l2=exList(ctxMenu.tid),i2=ctxMenu.xi,j2=a==='exUp'?i2-1:i2+1;if(j2>=0&&j2<l2.length){var tmp=l2[i2];l2[i2]=l2[j2];l2[j2]=tmp;commit();}return;
   case 'exRen':openSheet('<h2>Renomear exercício</h2><label class="field">Nome<input type="text" id="rnInput" list="dlEx" value="'+esc(ctxMenu.nome)+'"></label><button class="opt" data-act="exRenOk" style="background:var(--acc);color:#fff;justify-content:center">Salvar</button>',ctxMenu);refocus('rnInput');return;
   case 'exRenOk':var nn=document.getElementById('rnInput').value.trim();if(nn){exList(ctxMenu.tid)[ctxMenu.xi].nome=nn;commit();}return;
@@ -1308,7 +1251,6 @@ document.addEventListener('change',function(e){
 });
 document.addEventListener('focusout',function(){if(ui.sujo)talvezRender();});
 document.addEventListener('input',function(e){
-  if(e.target.id==='fotoQ'){clearTimeout(fotoBusca._t);var qv=e.target.value;fotoBusca._t=setTimeout(function(){fotoBusca(qv);},200);return;}
   if(e.target.dataset&&e.target.dataset.cd){ui.cd[e.target.dataset.cd]=e.target.value;var p=document.getElementById('cdPrev');if(p)p.innerHTML=cdPrevHtml();return;}
   if(e.target.id==='busca'){ui.busca=e.target.value;var q=norm(ui.busca),ul=document.getElementById('buscaLista');if(ul)ul.innerHTML=listaHtml(Object.keys(BUILTIN).map(function(k){return BUILTIN[k];}).filter(function(f){return !q||norm(f.nome).indexOf(q)>-1;}));}});
 
