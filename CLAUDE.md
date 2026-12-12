@@ -85,11 +85,16 @@ continuam valendo depois da mudança para este repositório.
 
 ## Visual
 
-- Estilo "editorial quente": fundo creme `#EBE2D2`, cartões `#F8F3EA`, menu verde-escuro
-  `#1F2B22`, oliva `#9BAF3A` para seleção, terracota só para avisos.
-- Fontes: Plus Jakarta Sans (texto), Instrument Serif (títulos), DM Mono (rótulos em caixa alta).
-- Cor de cada app: Timesheet `#5B4FB0`, Vida `#2F6F5E`, Treino `#C2452D`, Finanças `#5B7F3A`.
-- Celular primeiro: menu embaixo no celular e na lateral a partir de 900px.
+- Estilo "moderno" (escolhido em dez/2026): fundo cinza-claro `#F4F6F9`, cartões brancos,
+  menu lateral azul-marinho `#0F172A`, índigo `#4F46E5` para seleção (`--sel` / `--onSel`).
+  Escuro: fundo `#0B1120`, cartões `#131A2A`, seleção `#818CF8`.
+- O visual vale dentro dos apps porque a central injeta `TEMA_BASE` + `TEMA[app]`. Aberto sozinho,
+  cada app mantém o próprio visual.
+- Fonte única: Plus Jakarta Sans, com títulos em peso 700/800. Nada de serifa nem caixa alta.
+- Cor de cada app: Timesheet `#4F46E5`, Vida `#0D9488`, Treino `#EA580C`, Finanças `#16A34A`.
+- Layout largo: os apps ocupam a tela até 1600px (`html.central .app`). O Início tem
+  4 colunas a partir de 1280px, 2 a partir de 760px e 1 no celular.
+- Celular primeiro: menu embaixo no celular (5 itens) e na lateral a partir de 900px.
 - Acessibilidade: `aria-*`, `:focus-visible`, `prefers-reduced-motion`, alvos de toque de
   pelo menos 44px.
 
