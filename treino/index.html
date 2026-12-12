@@ -145,7 +145,30 @@ dialog.fechando::backdrop{animation:fundoSai .18s ease forwards}
 .exbody{padding:0 0 10px}
 .note{width:100%;border:0;background:transparent;font-size:15px;color:var(--text);padding:4px 0 10px;resize:none}
 .note::placeholder{color:var(--muted)}
-.sethead,.setr{display:grid;grid-template-columns:52px 1fr 1fr 34px;gap:8px;align-items:center}
+.sethead,.setr{display:grid;grid-template-columns:46px 40px minmax(0,1fr) minmax(0,1fr) 44px 30px;gap:6px;align-items:center}
+.setr .kebab{width:30px}
+/* tipo da série (número, F = feeder, FL = falha, D = drop, RP = rest-pause, P = parciais) e RIR */
+.tipobtn{width:40px;height:40px;border-radius:12px;border:0;background:var(--soft);color:var(--text);font-weight:800;font-size:14px;display:flex;align-items:center;justify-content:center;flex-shrink:0;cursor:pointer;transition:transform .15s,background .2s}
+.tipobtn:active,.rirbtn:active{transform:scale(.9)}
+.tipobtn.t-feeder{background:color-mix(in srgb,#F59E0B 30%,var(--card))}
+.tipobtn.t-falha{background:color-mix(in srgb,#EF4444 30%,var(--card))}
+.tipobtn.t-drop{background:color-mix(in srgb,#8B5CF6 30%,var(--card))}
+.tipobtn.t-rest{background:color-mix(in srgb,#0EA5E9 30%,var(--card))}
+.tipobtn.t-parcial{background:color-mix(in srgb,#14B8A6 30%,var(--card))}
+.rirbtn{height:40px;border-radius:12px;border:1.5px solid var(--pillLine);background:var(--pill);color:var(--text);font-weight:800;font-size:15px;cursor:pointer;transition:transform .15s}
+.rirbtn.vazio{color:var(--muted);font-weight:500;border-style:dashed}
+.optsel{outline:2px solid var(--acc);outline-offset:-2px}
+.rirgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.rirgrid .opt{flex-direction:column;justify-content:center;gap:2px;text-align:center;padding:12px 6px}
+/* bolinha do exercício: anel de progresso (--p = % de séries feitas) */
+.av{position:relative;background:conic-gradient(var(--c) calc(var(--p,0) * 1%),var(--line) 0)!important;border:0!important;transition:background .3s}
+.av>span{position:absolute;inset:4px;border-radius:50%;background:var(--card);display:flex;align-items:center;justify-content:center;transition:background .3s,transform .3s}
+.av.cheio>span{background:var(--c);animation:pop .35s cubic-bezier(.3,1.5,.5,1)}
+/* % do treino concluído */
+.tdstats{grid-template-columns:repeat(4,1fr)!important}
+.tdstats .pct{color:var(--c)}
+.progtreino{height:6px;border-radius:99px;background:var(--line);overflow:hidden;margin:-8px 0 12px}
+.progtreino i{display:block;height:100%;border-radius:99px;background:var(--c);transition:width .4s cubic-bezier(.2,.8,.2,1)}
 .durbtn{border:0;background:transparent;padding:0;color:inherit;font:inherit;cursor:pointer;width:100%}
 button.stat.durbtn{background:var(--soft);border-radius:14px;padding:10px 12px}
 .sethead{font-size:12px;color:var(--muted);text-align:center;padding:6px 0;border-bottom:1px solid var(--line)}
@@ -469,7 +492,7 @@ function exHistory(nome){var k=norm(nome),out=[];sessoesOrd().forEach(function(s
   out.push({data:s.data,max:Math.max.apply(null,e.sets.map(function(x){return x.carga;})),rm:Math.max.apply(null,e.sets.map(function(x){return x.reps>0?x.carga*(1+x.reps/30):0;})),vol:e.sets.reduce(function(a,x){return a+x.reps*x.carga;},0),reps:e.sets.reduce(function(a,x){return a+x.reps;},0),sets:e.sets});});return out;}
 function exNames(){var m={};S.sessoes.forEach(function(s){s.ex.forEach(function(e){m[norm(e.nome)]=m[norm(e.nome)]||e.nome;});});S.treinos.forEach(function(t){t.ex.forEach(function(e){m[norm(e.nome)]=m[norm(e.nome)]||e.nome;});});return Object.keys(m).map(function(k){return m[k];}).sort();}
 function volume(sess){return sess.ex.reduce(function(a,e){return a+e.sets.reduce(function(b,s){return b+s.reps*s.carga;},0);},0);}
-function setsTxt(sets){return sets.map(function(s){return s.reps+'×'+n1(s.carga);}).join(', ');}
+function setsTxt(sets){return sets.map(function(s){var tp=tipoSet(s.tipo);return (tp.sig?tp.sig+' ':'')+s.reps+'×'+n1(s.carga)+(s.rir!=null&&s.rir!==''?' @'+s.rir:'');}).join(', ');}
 function streak(){ // semanas seguidas com pelo menos 1 treino
   if(!S.sessoes.length)return 0;var wk=function(d){var x=toD(d);x.setDate(x.getDate()-x.getDay());return ds(x);};
   var set={};S.sessoes.forEach(function(s){set[wk(s.data)]=1;});var cur=wk(TODAY),n=0;if(!set[cur])cur=addDays(cur,-7);
@@ -477,15 +500,22 @@ function streak(){ // semanas seguidas com pelo menos 1 treino
 function sugerido(){var t=treinoById(S.semana[String(toD(TODAY).getDay())]);if(t)return t;
   // senão: o treino feito há mais tempo
   var best=null,bd='9999';S.treinos.forEach(function(x){var l=lastSessaoDe(x.id),d=l?l.data:'0000';if(d<bd){bd=d;best=x;}});return best;}
+// tipo de cada série: [chave, nome, sigla no botão, explicação]. "Feeder" (aproximação) não conta nas séries válidas.
+var TIPOS=[['normal','Normal','','Série de trabalho'],['feeder','Feeder','F','Aproximação / aquecimento: não conta como série válida'],['falha','Até a falha','FL','Foi até não conseguir mais nenhuma repetição (RIR 0)'],
+  ['drop','Drop set','D','Tirou peso e continuou sem descanso'],['rest','Rest-pause','RP','Pausa curta e mais algumas repetições'],['parcial','Parciais','P','Terminou com repetições parciais']];
+function tipoSet(k){var t=TIPOS.find(function(x){return x[0]===k;})||TIPOS[0];return {k:t[0],nome:t[1],sig:t[2],ex:t[3]};}
+function valida(s){return s.tipo!=='feeder';}
 function exList(tid){return S.ativo&&S.ativo.treino===tid?S.ativo.ex:(treinoById(tid)||{ex:[]}).ex;}
-function ativoStats(){var v=0,n=0;if(S.ativo)S.ativo.ex.forEach(function(e){e.sets.forEach(function(s){if(s.ok){n++;v+=s.carga*s.reps;}});});return {vol:v,n:n};}
+function ativoStats(){var v=0,n=0;if(S.ativo)S.ativo.ex.forEach(function(e){e.sets.forEach(function(s){if(s.ok){if(valida(s))n++;v+=s.carga*s.reps;}});});return {vol:v,n:n};}
+// copia uma série guardando tipo e reps em reserva (RIR)
+function copiaSet(s,extra){var o={carga:s.carga,reps:s.reps};if(s.desc!=null)o.desc=s.desc;if(s.tipo&&s.tipo!=='normal')o.tipo=s.tipo;if(s.rir!=null&&s.rir!=='')o.rir=s.rir;return Object.assign(o,extra||{});}
 function iniciar(tid,data){
   var t=treinoById(tid);if(!t)return;
-  S.ativo={treino:t.id,nome:t.nome,cor:t.cor,data:data||TODAY,inicio:Date.now(),ex:t.ex.map(function(e){return {id:e.id,nome:e.nome,nota:e.nota||'',sets:e.sets.map(function(s){return {carga:s.carga,reps:s.reps,desc:s.desc,ok:false};})};})};
+  S.ativo={treino:t.id,nome:t.nome,cor:t.cor,data:data||TODAY,inicio:Date.now(),ex:t.ex.map(function(e){return {id:e.id,nome:e.nome,nota:e.nota||'',sets:e.sets.map(function(s){return copiaSet(s,{ok:false});})};})};
 }
 function finalizar(){
   var a=S.ativo,t=treinoById(a.treino);
-  var exs=a.ex.map(function(e){return {nome:e.nome,sets:e.sets.filter(function(s){return s.ok;}).map(function(s){return {carga:s.carga,reps:s.reps};})};}).filter(function(e){return e.sets.length;});
+  var exs=a.ex.map(function(e){return {nome:e.nome,sets:e.sets.filter(function(s){return s.ok;}).map(function(s){var o=copiaSet(s);delete o.desc;return o;})};}).filter(function(e){return e.sets.length;});
   if(!exs.length){if(confirm('Nenhuma série foi marcada como feita. Descartar este treino?')){S.ativo=null;stopTimer();commit();}return;}
   var pend=a.ex.reduce(function(n,e){return n+e.sets.filter(function(s){return !s.ok;}).length;},0);
   if(pend&&!confirm(pend+' série(s) não foram marcadas e não entram no histórico. Finalizar mesmo assim?'))return;
@@ -495,11 +525,11 @@ function finalizar(){
     var rm=parseInt(String(r||'').replace(/\D/g,''),10);if(rm>0&&rm<600)min=rm;}
   var nid=uid();S.sessoes.push({id:nid,data:a.data,treino:a.treino,treinoNome:a.nome,cor:a.cor,ex:exs,min:min});
   // o treino passa a abrir com os valores de hoje (carga e reps da última vez)
-  if(t)t.ex=a.ex.map(function(e){return {id:e.id||uid(),nome:e.nome,nota:e.nota||'',sets:e.sets.map(function(s){return {carga:s.carga,reps:s.reps,desc:s.desc};})};});
+  if(t)t.ex=a.ex.map(function(e){return {id:e.id||uid(),nome:e.nome,nota:e.nota||'',sets:e.sets.map(function(s){return copiaSet(s);})};});
   ui.sel=a.data;S.ativo=null;stopTimer();commit();location.hash='resumo/'+nid;
 }
 /* ---------- números gerais de um treino ---------- */
-function sessNum(s){var n={vol:0,series:0,reps:0,kgMax:0,ex:s.ex.length,min:s.min||0};s.ex.forEach(function(e){e.sets.forEach(function(x){n.series++;n.reps+=x.reps;n.vol+=x.reps*x.carga;n.kgMax=Math.max(n.kgMax,x.carga);});});return n;}
+function sessNum(s){var n={vol:0,series:0,reps:0,kgMax:0,ex:s.ex.length,min:s.min||0};s.ex.forEach(function(e){e.sets.forEach(function(x){if(valida(x))n.series++;n.reps+=x.reps;n.vol+=x.reps*x.carga;n.kgMax=Math.max(n.kgMax,x.carga);});});return n;}
 function sessAnterior(s){var l=sessoesOrd().filter(function(x){return x.treino===s.treino&&x.id!==s.id&&(x.data<s.data||(x.data===s.data&&S.sessoes.indexOf(x)<S.sessoes.indexOf(s)));});return l[l.length-1]||null;}
 function delta(a,b,fmt,un){if(b==null)return '';var d=a-b;if(!d)return '<div class="l">igual à última</div>';var p=b?Math.round(d/b*100):0;return '<div class="l '+(d>0?'pos':'neg')+'">'+(d>0?'▲ +':'▼ ')+fmt(d)+(un||'')+(b?' ('+(p>0?'+':'')+p+'%)':'')+'</div>';}
 // recordes: maior carga de um exercício comparada a todos os treinos antes deste
@@ -752,22 +782,30 @@ function vTreinos(){
 function vTreino(tid){
   var t=treinoById(tid);if(!t)return hdr('Treino','<a class="circbtn" href="#treinos" aria-label="Voltar">'+DOWN+'</a>')+'<div class="empty">Treino não encontrado.</div>';
   var on=S.ativo&&S.ativo.treino===tid,other=S.ativo&&!on,list=exList(tid),c=corHex(t.cor),st=on?ativoStats():{vol:0,n:0};
+  // progresso: séries marcadas como feitas ÷ todas as séries do treino (inclusive feeders)
+  var totS=0,feitas=0;list.forEach(function(e){e.sets.forEach(function(s){totS++;if(on&&s.ok)feitas++;});});var pct=totS?Math.round(feitas/totS*100):0;
   var h='<div style="--c:'+c+'"><div class="tdhead"><a class="circbtn" href="#treinos" aria-label="Voltar para treinos">'+DOWN+'</a><h1>'+esc(t.nome)+'</h1>'+
     (on?'<button class="go" data-act="finalizar">Finalizar</button>':'<button class="go" data-act="iniciar" data-id="'+t.id+'">Iniciar</button>')+'</div>'+
-    '<div class="tdstats"><div>'+(on?'<button class="durbtn" data-act="ajInicio" aria-label="Duração do treino. Toque para corrigir a hora de início"><span>Duração ✎</span><b class="dur" data-dur>'+mmss((Date.now()-S.ativo.inicio)/1000)+'</b></button>':'<span>Duração</span><b class="dur" data-dur>00:00</b>')+'</div><div><span>Volume</span><b>'+n0(st.vol)+' kg</b></div><div><span>Séries</span><b>'+st.n+'</b></div></div>'+
+    '<div class="tdstats"><div>'+(on?'<button class="durbtn" data-act="ajInicio" aria-label="Duração do treino. Toque para corrigir a hora de início"><span>Duração ✎</span><b class="dur" data-dur>'+mmss((Date.now()-S.ativo.inicio)/1000)+'</b></button>':'<span>Duração</span><b class="dur" data-dur>00:00</b>')+'</div><div><span>Volume</span><b>'+n0(st.vol)+' kg</b></div><div><span>Séries</span><b>'+st.n+'</b></div><div><span>Concluído</span><b class="pct">'+pct+'%</b></div></div>'+
+    '<div class="progtreino" role="progressbar" aria-label="Treino concluído" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+pct+'"><i style="width:'+pct+'%"></i></div>'+
     (on?'<div class="small" style="text-align:center;margin:-8px 0 8px">🔥 ≈ <b data-kcal>'+n0(kcalPorMin()*(Date.now()-S.ativo.inicio)/60000)+'</b> kcal gastas até agora</div>':'')+
     (on&&S.ativo.data!==TODAY?'<div class="preview" style="margin:8px 0">Registrando o treino de <b>'+fmtD(S.ativo.data,true)+'</b>. Marque as séries que você fez e toque em Finalizar.</div>':'')+
     (other?'<div class="preview" style="margin:8px 0">Você está com o treino <b>'+esc(S.ativo.nome)+'</b> em andamento. <a href="#t/'+S.ativo.treino+'">Voltar para ele</a></div>':'')+
     (on?'<div style="text-align:right"><button class="btn sm" data-act="descartar" style="border:0;background:transparent;color:var(--muted)">Descartar treino</button></div>':'');
-  h+=list.map(function(e,xi){var open=!!ui.open[e.id];
-    return '<div data-xi="'+xi+'"><div class="exrow"><span class="av">'+esc(iniciais(e.nome))+'</span><button class="exname'+(open?' open':'')+'" data-act="toggleEx" data-id="'+e.id+'">'+esc(e.nome)+'</button>'+
+  h+=list.map(function(e,xi){var open=!!ui.open[e.id],nf=on?e.sets.filter(function(s){return s.ok;}).length:0,pe=e.sets.length?nf/e.sets.length:0,cheio=e.sets.length&&nf===e.sets.length;
+    // bolinha do exercício: um anel enche conforme as séries são feitas; completa, fica toda preenchida com ✓
+    var av='<span class="av'+(cheio?' cheio':'')+'" style="--p:'+Math.round(pe*100)+'" aria-label="'+nf+' de '+e.sets.length+' séries feitas"><span>'+(cheio?CHECK:esc(iniciais(e.nome)))+'</span></span>';
+    return '<div data-xi="'+xi+'"><div class="exrow">'+av+'<button class="exname'+(open?' open':'')+'" data-act="toggleEx" data-id="'+e.id+'">'+esc(e.nome)+'</button>'+
       '<button class="kebab" data-act="menuEx" aria-label="Opções de '+esc(e.nome)+'">'+DOTS+'</button><button class="chev" data-act="toggleEx" data-id="'+e.id+'" aria-label="'+(open?'Fechar':'Abrir')+' '+esc(e.nome)+'" aria-expanded="'+open+'">'+(open?DOWN:RIGHT)+'</button></div>'+
       (open?'<div class="exbody'+(ui.abriu===e.id?' abrindo':'')+'"><textarea class="note" rows="1" data-note placeholder="Adicione anotações sobre o exercício...">'+esc(e.nota||'')+'</textarea>'+
-        '<div class="sethead"><span></span><span>Peso</span><span>Reps</span><span></span></div>'+
-        e.sets.map(function(s,si){return '<div class="setr'+(s.ok?' done':'')+'" data-si="'+si+'"><button class="circ" data-act="okSet" aria-pressed="'+!!s.ok+'" aria-label="Série '+(si+1)+' feita">'+(s.ok?CHECK:'')+'</button>'+
+        '<div class="sethead"><span></span><span>Tipo</span><span>Peso</span><span>Reps</span><span>RIR</span><span></span></div>'+
+        (function(){var nTrab=0;return e.sets.map(function(s,si){var tp=tipoSet(s.tipo),num=tp.k==='feeder'?'':++nTrab;
+          return '<div class="setr'+(s.ok?' done':'')+'" data-si="'+si+'"><button class="circ" data-act="okSet" aria-pressed="'+!!s.ok+'" aria-label="Série '+(si+1)+' feita">'+(s.ok?CHECK:'')+'</button>'+
+          '<button type="button" class="tipobtn t-'+tp.k+'" data-act="menuTipo" aria-label="Tipo da série '+(si+1)+': '+tp.nome+'. Toque para mudar">'+(tp.k==='normal'?num:tp.sig)+'</button>'+
           '<button type="button" class="pillbtn" data-act="pad" data-f="carga" aria-label="Peso da série '+(si+1)+': '+n1(s.carga)+' kg">'+n1(s.carga)+'<em>kg</em></button>'+
           '<button type="button" class="pillbtn" data-act="pad" data-f="reps" aria-label="Repetições da série '+(si+1)+': '+s.reps+'">'+s.reps+'</button>'+
-          '<button class="kebab" data-act="menuSet" aria-label="Opções da série '+(si+1)+'">'+DOTS+'</button></div>';}).join('')+
+          '<button type="button" class="rirbtn'+(s.rir==null||s.rir===''?' vazio':'')+'" data-act="menuRir" aria-label="Repetições em reserva da série '+(si+1)+': '+(s.rir==null||s.rir===''?'não anotado':s.rir)+'. Toque para mudar">'+(s.rir==null||s.rir===''?'–':(+s.rir>=5?'5+':s.rir))+'</button>'+
+          '<button class="kebab" data-act="menuSet" aria-label="Opções da série '+(si+1)+'">'+DOTS+'</button></div>';}).join('');})()+
         '<button class="addset" data-act="addSet"><span style="font-size:22px;line-height:1">+</span> Adicionar Série</button></div>':'')+'</div>';}).join('');
   h+='<button class="addex" data-act="addEx"><span class="plus">+</span><span style="flex:1">Adicionar Exercício</span>'+RIGHT+'</button></div>';
   return h;
@@ -1088,7 +1126,17 @@ document.addEventListener('click',function(e){
   case 'pesoOk':var pkv=pnum(document.getElementById('rnInput').value);if(pkv>30&&pkv<300){setPeso(TODAY,pkv);commit();}return;
   case 'addSet':if(!ex)return;var ls=ex.sets[ex.sets.length-1]||{carga:0,reps:10,desc:60};ex.sets.push({carga:ls.carga,reps:ls.reps,desc:ls.desc||60,ok:false});commit();return;
   case 'menuSet':openSheet('<h2>Série '+(+sw.dataset.si+1)+' · '+esc(ex.nome)+'</h2><button class="opt" data-act="dupSet">Duplicar série</button><button class="opt danger" data-act="rmSet">Remover série</button>',{xi:+xw.dataset.xi,si:+sw.dataset.si,tid:R.arg});return;
-  case 'dupSet':var l1=exList(ctxMenu.tid)[ctxMenu.xi],s1=l1.sets[ctxMenu.si];l1.sets.splice(ctxMenu.si+1,0,{carga:s1.carga,reps:s1.reps,desc:s1.desc,ok:false});commit();return;
+  case 'dupSet':var l1=exList(ctxMenu.tid)[ctxMenu.xi],s1=l1.sets[ctxMenu.si];l1.sets.splice(ctxMenu.si+1,0,copiaSet(s1,{ok:false}));commit();return;
+  case 'menuTipo':if(!ex||!sw)return;var stp=ex.sets[+sw.dataset.si];
+    openSheet('<h2>Tipo da série '+(+sw.dataset.si+1)+'</h2>'+TIPOS.map(function(x){var sel=(stp.tipo||'normal')===x[0];
+      return '<button class="opt'+(sel?' optsel':'')+'" data-act="setTipo" data-v="'+x[0]+'"><span class="tipobtn t-'+x[0]+'" aria-hidden="true">'+(x[2]||'1')+'</span><span style="flex:1"><b>'+x[1]+'</b><br><span class="small">'+x[3]+'</span></span>'+(sel?'✓':'')+'</button>';}).join(''),
+      {xi:+xw.dataset.xi,si:+sw.dataset.si,tid:R.arg});return;
+  case 'setTipo':var stt=exList(ctxMenu.tid)[ctxMenu.xi].sets[ctxMenu.si];if(t.dataset.v==='normal')delete stt.tipo;else stt.tipo=t.dataset.v;if(t.dataset.v==='falha')stt.rir=0;commit();return;
+  case 'menuRir':if(!ex||!sw)return;var srr=ex.sets[+sw.dataset.si];
+    openSheet('<h2>Repetições em reserva</h2><div class="small" style="margin-top:-6px">Quantas repetições ainda daria para fazer no fim da série '+(+sw.dataset.si+1)+'? 0 = foi até a falha.</div>'+
+      '<div class="rirgrid">'+[0,1,2,3,4,5].map(function(n){var sel=srr.rir!=null&&srr.rir!==''&&+srr.rir===n;return '<button class="opt'+(sel?' optsel':'')+'" data-act="setRir" data-v="'+n+'"><b style="font-size:22px">'+(n===5?'5+':n)+'</b><span class="small">'+['falha','quase','boa','moderada','leve','fácil'][n]+'</span></button>';}).join('')+'</div>'+
+      (srr.rir!=null&&srr.rir!==''?'<button class="opt" data-act="setRir" data-v="">Apagar RIR</button>':''),{xi:+xw.dataset.xi,si:+sw.dataset.si,tid:R.arg});return;
+  case 'setRir':var sr2=exList(ctxMenu.tid)[ctxMenu.xi].sets[ctxMenu.si];if(t.dataset.v==='')delete sr2.rir;else{sr2.rir=+t.dataset.v;if(sr2.rir>0&&sr2.tipo==='falha')delete sr2.tipo;}commit();return;
   case 'rmSet':exList(ctxMenu.tid)[ctxMenu.xi].sets.splice(ctxMenu.si,1);commit();return;
   case 'menuEx':openSheet('<h2>'+esc(ex.nome)+'</h2><button class="opt" data-act="verEx">Ver evolução e gráficos</button><button class="opt" data-act="exUp">Mover para cima</button><button class="opt" data-act="exDown">Mover para baixo</button><button class="opt" data-act="exRen">Renomear</button><button class="opt danger" data-act="exDel">Remover do treino</button>',{xi:+xw.dataset.xi,tid:R.arg,nome:ex.nome});return;
   case 'verEx':location.hash='ex/'+encodeURIComponent(ctxMenu.nome);return;
