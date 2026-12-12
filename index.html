@@ -54,7 +54,7 @@ svg{flex-shrink:0}
   border-top:1px solid var(--line);padding:6px 8px calc(6px + env(safe-area-inset-bottom,0px));z-index:10}
 .marca{display:none}
 .menu ul{list-style:none;margin:0 auto;padding:0;display:grid;grid-template-columns:repeat(5,1fr);gap:2px;max-width:640px}
-.menu a{--c:var(--text);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:56px;padding:6px 2px;border-radius:16px;color:var(--muted);text-decoration:none;font-size:.75rem;font-weight:600;position:relative;transition:background .15s,color .15s}
+.menu a{--c:var(--text);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:56px;padding:6px 2px;border-radius:16px;color:var(--muted);text-decoration:none;font-size:.75rem;font-weight:600;position:relative;transition:background .15s,color .15s,scale .12s}
 .menu a .i{display:flex;align-items:center;justify-content:center;width:52px;height:30px;border-radius:999px;transition:background .15s}
 .menu a svg{width:22px;height:22px;stroke:currentColor}
 .menu a[aria-current="page"]{color:var(--c)}
@@ -90,6 +90,17 @@ em,i{font-style:normal}
 main{grid-area:main;position:relative;min-height:0;min-width:0}
 .pane{position:absolute;inset:0}
 .pane iframe{border:0;width:100%;height:100%;display:block;background:var(--bg)}
+/* animações ao trocar de app (os apps têm as deles dentro de cada página) */
+@keyframes anPane{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes anPilula{from{transform:scale(.55);opacity:.3}to{transform:none;opacity:1}}
+.pane.an-entra{animation:anPane .3s cubic-bezier(.2,.8,.2,1)}
+.an-cards .grid>*,.an-cards .wrap>*:not(.grid){animation:anPane .38s cubic-bezier(.2,.8,.2,1) both}
+.an-cards .wrap>:nth-child(2){animation-delay:40ms}.an-cards .wrap>:nth-child(3){animation-delay:80ms}
+.an-cards .grid>:nth-child(1){animation-delay:90ms}.an-cards .grid>:nth-child(2){animation-delay:130ms}.an-cards .grid>:nth-child(3){animation-delay:170ms}
+.an-cards .grid>:nth-child(4){animation-delay:210ms}.an-cards .grid>:nth-child(5){animation-delay:250ms}.an-cards .grid>:nth-child(n+6){animation-delay:290ms}
+#menu.an-menu a[aria-current="page"] .i{animation:anPilula .3s cubic-bezier(.3,1.4,.5,1)}
+:where(button,[data-ir],.card){transition:scale .12s ease}
+.menu a:active,:where(button,[data-ir]):active{scale:.96}
 .carregando{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:10px;color:var(--muted);font-weight:600;pointer-events:none}
 .carregando i{width:18px;height:18px;border-radius:50%;border:2.5px solid var(--line);border-top-color:var(--muted);animation:gira .8s linear infinite}
 @keyframes gira{to{transform:rotate(360deg)}}
@@ -281,10 +292,16 @@ function frame(k,sub){var p=document.getElementById('p-'+k),f=p.querySelector('i
   else if(sub){if(f._ok){try{f.contentWindow.location.hash=sub;}catch(e){f.src=APPS[k].url+VER+'#'+sub;}}else f.src=APPS[k].url+VER+'#'+sub;}
   return f;}
 function vai(k,sub){
-  if(SEC.indexOf(k)<0)k='inicio';atual=k;
+  if(SEC.indexOf(k)<0)k='inicio';var trocou=k!==atual;atual=k;
   SEC.forEach(function(s){document.getElementById('p-'+s).hidden=s!==k;});
   if(k!=='inicio')frame(k,sub);else pintaInicio();
-  document.title=(k==='inicio'?titulo:NOMES[k]+' · '+titulo);pintaMenu();}
+  document.title=(k==='inicio'?titulo:NOMES[k]+' · '+titulo);pintaMenu();
+  if(trocou)animaTroca(k);}
+// ao trocar de app: a página sobe suavemente, a pílula do menu "pula" e, no Início, os cartões entram um depois do outro
+function animaTroca(k){var p=document.getElementById('p-'+k),m=document.getElementById('menu');
+  p.classList.remove('an-entra','an-cards');void p.offsetWidth;p.classList.add('an-entra');if(k==='inicio')p.classList.add('an-cards');
+  m.classList.add('an-menu');clearTimeout(animaTroca._t);
+  animaTroca._t=setTimeout(function(){p.classList.remove('an-entra','an-cards');m.classList.remove('an-menu');},800);}
 function rota(){var h=decodeURIComponent((location.hash||'').slice(1)),i=h.indexOf('/');var k=i<0?h:h.slice(0,i),sub=i<0?'':h.slice(i+1);vai(k||'inicio',sub);
   if(sub)history.replaceState(null,'','#'+k);}
 window.addEventListener('hashchange',rota);

@@ -397,5 +397,74 @@ window.FB={
 };
 window.dispatchEvent(new Event('fb-ready'));
 </script>
+<!-- ===== animações de abrir e fechar =====
+     O mesmo bloco está no Timesheet, na Vida e nas Finanças (o Treino tem as dele). Ao mudar aqui, mude nos três.
+     - telas (#view): ao trocar de aba sobem suavemente; ao entrar num item vêm da direita; ao voltar, da esquerda
+     - cartões entram um depois do outro
+     - janelas (<dialog>) abrem e fecham com animação, inclusive com Esc e com formulários method="dialog"
+     - <details> abre e fecha deslizando
+     - botões encolhem um pouco ao tocar
+     Com "reduzir movimento" ligado no aparelho, nada disso acontece. -->
+<style id="anima">
+@keyframes anSobe{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes anDireita{from{opacity:0;transform:translateX(28px)}to{opacity:1;transform:none}}
+@keyframes anEsquerda{from{opacity:0;transform:translateX(-28px)}to{opacity:1;transform:none}}
+@keyframes anFundoEntra{from{opacity:0}to{opacity:1}}
+@keyframes anFundoSai{from{opacity:1}to{opacity:0}}
+@keyframes anCaixaEntra{from{opacity:0;transform:translateY(18px) scale(.97)}to{opacity:1;transform:none}}
+@keyframes anCaixaSai{from{opacity:1;transform:none}to{opacity:0;transform:translateY(14px) scale(.97)}}
+@keyframes anAbre{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+@keyframes anFecha{from{opacity:1;transform:none}to{opacity:0;transform:translateY(-6px)}}
+#view.an-frente{animation:anDireita .3s cubic-bezier(.2,.8,.2,1)}
+#view.an-volta{animation:anEsquerda .3s cubic-bezier(.2,.8,.2,1)}
+.an-item{animation:anSobe .34s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--an-i,0) * 35ms)}
+dialog[open]{animation:anCaixaEntra .24s cubic-bezier(.2,.8,.2,1)}
+dialog[open]::backdrop{animation:anFundoEntra .24s ease}
+dialog.an-fechando{animation:anCaixaSai .18s ease forwards}
+dialog.an-fechando::backdrop{animation:anFundoSai .18s ease forwards}
+details[open]>:not(summary){animation:anAbre .22s ease}
+details.an-fechando>:not(summary){animation:anFecha .15s ease forwards}
+:where(button,.btn,[data-act],summary,.seg a,.tabbar a){transition:scale .12s ease}
+:where(button,.btn,[data-act],summary,.seg a,.tabbar a):active{scale:.97}
+@media (prefers-reduced-motion:reduce){
+  #view.an-frente,#view.an-volta,.an-item,dialog[open],dialog[open]::backdrop,dialog.an-fechando,dialog.an-fechando::backdrop,details[open]>:not(summary),details.an-fechando>:not(summary){animation:none!important}
+  :where(button,.btn,[data-act],summary,.seg a,.tabbar a):active{scale:none}}
+</style>
+<script>
+(function(){'use strict';
+  function calmo(){return !!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches);}
+  // janelas: guarda o fechar/abrir originais e fecha depois da animação
+  var P=window.HTMLDialogElement&&HTMLDialogElement.prototype;
+  if(P&&!P._anima){P._anima=1;var fecha=P.close,abreModal=P.showModal,abre=P.show;
+    P.close=function(v){var d=this;if(!d.open||d._anT)return;if(calmo()){fecha.call(d,v);return;}
+      d.classList.add('an-fechando');d._anT=setTimeout(function(){d._anT=null;d.classList.remove('an-fechando');fecha.call(d,v);},170);};
+    function cancela(d){if(d._anT){clearTimeout(d._anT);d._anT=null;d.classList.remove('an-fechando');return d.open;}return false;}
+    P.showModal=function(){if(cancela(this))return;if(!this.open)abreModal.call(this);};
+    P.show=function(){if(cancela(this))return;if(!this.open)abre.call(this);};
+    // Esc
+    document.addEventListener('cancel',function(e){var d=e.target;if(d&&d.tagName==='DIALOG'&&!calmo()){e.preventDefault();d.close();}},true);
+    // <form method="dialog">: se o app não segurou o envio, fecha com animação
+    document.addEventListener('submit',function(e){var f=e.target,b=e.submitter,m=(b&&b.getAttribute('formmethod'))||f.getAttribute('method');
+      if(e.defaultPrevented||calmo()||String(m).toLowerCase()!=='dialog')return;var d=f.closest('dialog');if(!d)return;e.preventDefault();d.close(b&&b.value!=null?b.value:'');});}
+  // telas: anima o #view quando o endereço (#…) muda
+  // abas (#hoje, #agenda…) ficam no nível 1; telas dentro delas (#cliente/123) são mais fundas
+  function nivel(h){h=String(h||'').replace(/^#/,'');return Math.max(1,h.split('/').filter(Boolean).length);}
+  var antes=location.hash;
+  window.addEventListener('hashchange',function(){var a=nivel(antes),d=nivel(location.hash);antes=location.hash;if(calmo())return;
+    setTimeout(function(){var v=document.getElementById('view');if(!v)return;
+      v.classList.remove('an-frente','an-volta');void v.offsetWidth;if(d!==a)v.classList.add(d>a?'an-frente':'an-volta');
+      // cartões entram em sequência: usa os .card; se não houver, desce pelos invólucros de um filho só até achar a lista
+      var cs=v.querySelectorAll('.card'),el=v;if(cs.length<2){while(el.children.length===1)el=el.children[0];cs=el.children;}
+      var marcados=[];for(var i=0;i<cs.length&&i<14;i++){cs[i].classList.add('an-item');cs[i].style.setProperty('--an-i',i);marcados.push(cs[i]);}
+      setTimeout(function(){v.classList.remove('an-frente','an-volta');marcados.forEach(function(x){x.classList.remove('an-item');x.style.removeProperty('--an-i');});},1200);},0);});
+  document.addEventListener('animationend',function(e){var t=e.target;if(!t.classList)return;
+    if(t.id==='view')t.classList.remove('an-frente','an-volta');
+    else if(e.animationName==='anSobe'&&t.classList.contains('an-item')){t.classList.remove('an-item');t.style.removeProperty('--an-i');}});
+  // <details>: fecha deslizando
+  document.addEventListener('click',function(e){var s=e.target.closest&&e.target.closest('summary'),d=s&&s.parentElement;
+    if(!d||d.tagName!=='DETAILS'||!d.open||calmo()||d._anT)return;e.preventDefault();d.classList.add('an-fechando');
+    d._anT=setTimeout(function(){d._anT=null;d.classList.remove('an-fechando');d.open=false;},140);},true);
+})();
+</script>
 </body>
 </html>

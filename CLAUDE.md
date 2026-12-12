@@ -97,6 +97,12 @@ continuam valendo depois da mudança para este repositório.
 - Celular primeiro: menu embaixo no celular (5 itens) e na lateral a partir de 900px.
 - Acessibilidade: `aria-*`, `:focus-visible`, `prefers-reduced-motion`, alvos de toque de
   pelo menos 44px.
+- Animações: nada aparece ou some "do nada". Timesheet, Vida e Finanças têm, no fim do
+  arquivo, o **mesmo bloco** `<style id="anima">` + script (telas pelo `#view` ao mudar o `#`,
+  cartões em sequência, `<dialog>` abrindo e fechando, `<details>`, toque nos botões). Ao mudar
+  esse bloco, mude nos três. O Treino tem as animações dele (`animaTela`, `fechaAnimado`,
+  `toggleEx`), e a Central anima a troca de app em `animaTroca()`. Tudo respeita
+  `prefers-reduced-motion`.
 
 ## Convenções de código
 
