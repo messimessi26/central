@@ -426,6 +426,11 @@ function migrate(d){
     d.treinos.forEach(function(t,i){t.cor=t.cor||PALETA[i%PALETA.length][0];t.ex=(t.ex||[]).map(function(x){if(x.sets)return x;var n=Math.max(1,parseInt(x.series,10)||3),r=parseInt(x.reps,10)||10,s=[];for(var j=0;j<n;j++)s.push({carga:+x.carga||0,reps:r,desc:+x.desc||60});return {id:x.id||uid(),nome:x.nome,nota:'',sets:s};});});
     delete d.rascunho;d.v=2;}
   d.treinos.forEach(function(t,i){if(!t.cor)t.cor=PALETA[i%PALETA.length][0];});
+  // treino salvo duas vezes (mesmo dia, mesmo treino e exatamente as mesmas séries) fica uma vez só.
+  // Acontecia quando um treino já finalizado voltava "em andamento" pelo erro antigo de sincronização.
+  var vistos={};d.sessoes=(d.sessoes||[]).filter(function(s){
+    var k=s.data+'|'+s.treino+'|'+JSON.stringify((s.ex||[]).map(function(e){return [e.nome,e.sets];}));
+    if(vistos[k])return false;vistos[k]=1;return true;});
   return d;}
 function E(nome,sets){return {id:uid(),nome:nome,nota:'',sets:(sets||[[0,10],[0,10],[0,10]]).map(function(s){return {carga:s[0],reps:s[1],desc:s[2]==null?60:s[2]};})};}
 function modeloPPLUL(){
