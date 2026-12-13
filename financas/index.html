@@ -584,6 +584,8 @@ function parseRemote(snap){if(!snap.exists())return null;var d=snap.data()||{};t
 /* login: junta o que está neste navegador com o que está na conta, para nada se perder.
    Itens com o mesmo id ficam na versão da conta; os que só existem aqui são acrescentados.
    Antes, guarda uma cópia do que estava aqui em <LS_KEY>-backup. Dados de exemplo nunca entram na conta. */
+// dados de exemplo contam como vazio: nunca vÃ£o para a conta
+function vazioFinEx(d){return !!d.exemplo||vazioFin(d);}
 function vazioFin(d){return !d.contas.length&&!d.cartoes.length&&!d.lanc.length&&!d.receitas.length&&!(d.avulsas||[]).length&&!(d.atrasos||[]).length&&!d.salario&&!(d.metas||[]).length&&!Object.keys(d.orc||{}).length;}
 function juntar(r,l){
   if(Array.isArray(r)&&Array.isArray(l)){var tudo=r.concat(l);
@@ -599,6 +601,34 @@ function entrarJuntando(remote,vazio){
   try{localStorage.setItem(LS_KEY+'-backup',JSON.stringify({em:Date.now(),dados:S}));}catch(e){}
   var j=migrate(juntar(remote,JSON.parse(JSON.stringify(S))))||remote,mudou=JSON.stringify(j)!==JSON.stringify(remote);
   S=j;writeLocal();if(mudou)flush();return S;}
+/* ---------- sincronização entre aparelhos e navegadores ----------
+   save() marca S.salvoEm (hora da gravação). Em <LS_KEY>-nuvem fica a marca da última versão que este
+   aparelho e a conta têm em comum (a que ele enviou ou recebeu). Quando chega uma versão da conta:
+   - é a nossa própria gravação voltando → só anota;
+   - só o aparelho mudou desde a última sincronização → o aparelho vale e é enviado
+     (ex.: o app foi fechado antes de terminar de enviar);
+   - só a conta mudou → a conta vale;
+   - os dois mudaram (ou este aparelho nunca sincronizou) → junta os dois, e a versão mais recente
+     decide os valores simples, inclusive os vazios (ex.: treino/cronômetro em andamento × já finalizado).
+   Antes de juntar, guarda uma cópia do aparelho em <LS_KEY>-backup.
+   Mesmo bloco no Timesheet, Vida, Treino e Finanças: ao mudar aqui, mude nos quatro. */
+function marcaNuvem(v){try{if(v==null)return +(localStorage.getItem(LS_KEY+'-nuvem')||0);localStorage.setItem(LS_KEY+'-nuvem',String(v));}catch(e){}return 0;}
+function recebeNuvem(remote,vazio){
+  var base=marcaNuvem(),rt=+(remote.salvoEm||0),lt=+((S&&S.salvoEm)||0);
+  if(rt&&rt===cloud.enviando){if(rt>base)marcaNuvem(rt);return false;}
+  if(!S||vazio(S)){S=remote;marcaNuvem(rt);writeLocal();return true;}
+  var nuvemMudou=!base||rt!==base,localMudou=!base||lt>base;
+  if(!nuvemMudou){if(localMudou)flush();return false;}
+  if(!localMudou){S=remote;marcaNuvem(rt);writeLocal();return true;}
+  try{localStorage.setItem(LS_KEY+'-backup',JSON.stringify({em:Date.now(),dados:S}));}catch(e){}
+  var novo=lt>rt?S:remote,velho=novo===S?remote:S,copia=function(x){return JSON.parse(JSON.stringify(x));};
+  var j=migrate(juntar(copia(novo),copia(velho)))||copia(remote);
+  Object.keys(novo).forEach(function(k){if(novo[k]===null)j[k]=null;});
+  j.salvoEm=Date.now();S=j;writeLocal();marcaNuvem(rt||1);flush();return true;}
+// envia na hora quando o app vai para o fundo, é fechado ou a internet volta
+function enviaJa(){if(store.kind==='cloud'&&cloud.uid&&S&&+(S.salvoEm||0)>marcaNuvem()){clearTimeout(saveTimer);flush();}}
+document.addEventListener('visibilitychange',function(){if(document.visibilityState==='hidden')enviaJa();});
+window.addEventListener('pagehide',enviaJa);window.addEventListener('online',enviaJa);
 function initCloud(){
   if(!window.FB)return;renderAuth();
   FB.onUser(function(u){
@@ -610,21 +640,22 @@ function initCloud(){
       if(snap.metadata.hasPendingWrites)return; // é a nossa própria gravação
       var remote=parseRemote(snap);
       if(first){first=false;store={kind:'cloud'};
-        if(remote){if(S&&!S.exemplo)S=entrarJuntando(remote,vazioFin);else{S=remote;writeLocal();}render();setStatus('Sincronizado');}
+        if(remote){recebeNuvem(remote,vazioFinEx);render();setStatus('Sincronizado');}
         else if(S&&!S.exemplo){flush();} // primeira vez: leva os dados deste navegador para a conta
         else setStatus('Sincronizado');
         return;}
-      if(remote){S=remote;writeLocal();render();setStatus('Sincronizado');}
+      if(remote&&recebeNuvem(remote,vazioFinEx)){render();setStatus('Sincronizado');}
     },function(){store={kind:'local'};setStatus('Sem acesso à conta: salvo neste navegador');});
   });
 }
 var saveTimer=null,saving=false,pending=false;
-function save(){writeLocal();clearTimeout(saveTimer);saveTimer=setTimeout(flush,600);}
+function save(){S.salvoEm=Date.now();writeLocal();clearTimeout(saveTimer);saveTimer=setTimeout(flush,600);}
 async function flush(){
   if(store.kind!=='cloud'||!cloud.uid){setStatus(writeLocal()?'Salvo neste navegador':'Não foi possível salvar');return;}
   if(saving){pending=true;return;}
   saving=true;setStatus('Salvando…');
-  try{await withTimeout(FB.save(cloud.uid,APP_ID,JSON.stringify(S)),15000);setStatus('Sincronizado');}
+  var ts=S.salvoEm||(S.salvoEm=Date.now());cloud.enviando=ts;
+  try{await withTimeout(FB.save(cloud.uid,APP_ID,JSON.stringify(S)),15000);marcaNuvem(ts);setStatus('Sincronizado');}
   catch(e){setStatus('Sem conexão: salvo neste navegador');}
   saving=false;if(pending){pending=false;flush();}
 }

@@ -446,12 +446,13 @@ function readLocal(){try{var r=localStorage.getItem(LS_KEY);return r?JSON.parse(
 function writeLocal(){try{localStorage.setItem(LS_KEY,JSON.stringify(S));return true;}catch(e){return false;}}
 function withTimeout(p,ms){return new Promise(function(res,rej){var t=setTimeout(function(){rej(new Error('timeout'));},ms);Promise.resolve(p).then(function(v){clearTimeout(t);res(v);},function(e){clearTimeout(t);rej(e);});});}
 var saveTimer=null,saving=false,pending=false;
-function save(){writeLocal();clearTimeout(saveTimer);saveTimer=setTimeout(flush,700);}
+function save(){S.salvoEm=Date.now();writeLocal();clearTimeout(saveTimer);saveTimer=setTimeout(flush,700);}
 async function flush(){
   if(store.kind!=='cloud'||!cloud.uid){setStatus(writeLocal()?'Salvo neste aparelho':'Não foi possível salvar');return;}
   if(saving){pending=true;return;}
   saving=true;setStatus('Salvando…');
-  try{await withTimeout(FB.save(cloud.uid,APP_ID,JSON.stringify(S)),15000);setStatus('Sincronizado com a sua conta');}
+  var ts=S.salvoEm||(S.salvoEm=Date.now());cloud.enviando=ts;
+  try{await withTimeout(FB.save(cloud.uid,APP_ID,JSON.stringify(S)),15000);marcaNuvem(ts);setStatus('Sincronizado com a sua conta');}
   catch(e){setStatus('Sem conexão: salvo neste aparelho');}
   saving=false;if(pending){pending=false;flush();}
 }
@@ -483,6 +484,34 @@ function entrarJuntando(remote,vazio){
   try{localStorage.setItem(LS_KEY+'-backup',JSON.stringify({em:Date.now(),dados:S}));}catch(e){}
   var j=migrate(juntar(remote,JSON.parse(JSON.stringify(S))))||remote,mudou=JSON.stringify(j)!==JSON.stringify(remote);
   S=j;writeLocal();if(mudou)flush();return S;}
+/* ---------- sincronização entre aparelhos e navegadores ----------
+   save() marca S.salvoEm (hora da gravação). Em <LS_KEY>-nuvem fica a marca da última versão que este
+   aparelho e a conta têm em comum (a que ele enviou ou recebeu). Quando chega uma versão da conta:
+   - é a nossa própria gravação voltando → só anota;
+   - só o aparelho mudou desde a última sincronização → o aparelho vale e é enviado
+     (ex.: o app foi fechado antes de terminar de enviar);
+   - só a conta mudou → a conta vale;
+   - os dois mudaram (ou este aparelho nunca sincronizou) → junta os dois, e a versão mais recente
+     decide os valores simples, inclusive os vazios (ex.: treino/cronômetro em andamento × já finalizado).
+   Antes de juntar, guarda uma cópia do aparelho em <LS_KEY>-backup.
+   Mesmo bloco no Timesheet, Vida, Treino e Finanças: ao mudar aqui, mude nos quatro. */
+function marcaNuvem(v){try{if(v==null)return +(localStorage.getItem(LS_KEY+'-nuvem')||0);localStorage.setItem(LS_KEY+'-nuvem',String(v));}catch(e){}return 0;}
+function recebeNuvem(remote,vazio){
+  var base=marcaNuvem(),rt=+(remote.salvoEm||0),lt=+((S&&S.salvoEm)||0);
+  if(rt&&rt===cloud.enviando){if(rt>base)marcaNuvem(rt);return false;}
+  if(!S||vazio(S)){S=remote;marcaNuvem(rt);writeLocal();return true;}
+  var nuvemMudou=!base||rt!==base,localMudou=!base||lt>base;
+  if(!nuvemMudou){if(localMudou)flush();return false;}
+  if(!localMudou){S=remote;marcaNuvem(rt);writeLocal();return true;}
+  try{localStorage.setItem(LS_KEY+'-backup',JSON.stringify({em:Date.now(),dados:S}));}catch(e){}
+  var novo=lt>rt?S:remote,velho=novo===S?remote:S,copia=function(x){return JSON.parse(JSON.stringify(x));};
+  var j=migrate(juntar(copia(novo),copia(velho)))||copia(remote);
+  Object.keys(novo).forEach(function(k){if(novo[k]===null)j[k]=null;});
+  j.salvoEm=Date.now();S=j;writeLocal();marcaNuvem(rt||1);flush();return true;}
+// envia na hora quando o app vai para o fundo, é fechado ou a internet volta
+function enviaJa(){if(store.kind==='cloud'&&cloud.uid&&S&&+(S.salvoEm||0)>marcaNuvem()){clearTimeout(saveTimer);flush();}}
+document.addEventListener('visibilitychange',function(){if(document.visibilityState==='hidden')enviaJa();});
+window.addEventListener('pagehide',enviaJa);window.addEventListener('online',enviaJa);
 function initCloud(){
   if(!window.FB)return;
   FB.onUser(function(u){
@@ -495,9 +524,9 @@ function initCloud(){
       if(snap.metadata.hasPendingWrites)return;
       var remote=null;if(snap.exists()){try{remote=migrate(JSON.parse((snap.data()||{}).estado));}catch(e){}}
       if(first){first=false;store={kind:'cloud'};
-        if(remote){S=entrarJuntando(remote,isEmpty);}else if(!isEmpty(S))flush();
+        if(remote){recebeNuvem(remote,isEmpty);}else if(!isEmpty(S))flush();
         setStatus('Sincronizado com a sua conta');ui.cloudPronto=true;aplicarRelogio();render();return;}
-      if(remote){S=remote;writeLocal();render();setStatus('Sincronizado com a sua conta');}
+      if(remote&&recebeNuvem(remote,isEmpty)){render();setStatus('Sincronizado com a sua conta');}
     },function(){store={kind:'local'};setStatus('Sem acesso à conta: salvo neste aparelho');});
   });
 }
@@ -546,7 +575,7 @@ function finalizar(){
   var nid=uid();S.sessoes.push({id:nid,data:a.data,treino:a.treino,treinoNome:a.nome,cor:a.cor,ex:exs,min:min});
   // o treino passa a abrir com os valores de hoje (carga e reps da última vez)
   if(t)t.ex=a.ex.map(function(e){return {id:e.id||uid(),nome:e.nome,nota:e.nota||'',sets:e.sets.map(function(s){return copiaSet(s);})};});
-  ui.sel=a.data;S.ativo=null;stopTimer();commit();location.hash='resumo/'+nid;
+  ui.sel=a.data;S.ativo=null;stopTimer();commit();enviaJa();location.hash='resumo/'+nid;
 }
 /* ---------- números gerais de um treino ---------- */
 function sessNum(s){var n={vol:0,series:0,reps:0,kgMax:0,ex:s.ex.length,min:s.min||0};s.ex.forEach(function(e){e.sets.forEach(function(x){if(valida(x))n.series++;n.reps+=x.reps;n.vol+=x.reps*x.carga;n.kgMax=Math.max(n.kgMax,x.carga);});});return n;}

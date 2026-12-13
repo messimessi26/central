@@ -65,9 +65,13 @@ Como tudo está no mesmo domínio (`messimessi26.github.io`), o `localStorage` e
 continuam valendo depois da mudança para este repositório.
 
 - Os apps gravam no `localStorage` primeiro e sincronizam com o Firestore com debounce
-  (`save()` → `flush()`).
-- No login, os dados do aparelho são mesclados com os da conta por `id` (`entrarJuntando`),
-  com backup em `<LS_KEY>-backup`. **Nunca troque isso por uma sobrescrita.**
+  (`save()` → `flush()`). Ao ir para o fundo, fechar ou voltar a internet, `enviaJa()` envia na hora.
+- Sincronização (`recebeNuvem`, mesmo bloco nos quatro apps): `save()` marca `S.salvoEm` e
+  `<LS_KEY>-nuvem` guarda a marca da última versão em comum com a conta. Se só o aparelho mudou,
+  ele vale e é enviado; se só a conta mudou, ela vale; se os dois mudaram, junta por `id` (backup em
+  `<LS_KEY>-backup`) e a versão mais recente decide os valores simples, **inclusive `null`**
+  (ex.: `ativo`, treino ou cronômetro em andamento). **Nunca troque isso por uma sobrescrita**, e
+  nunca deixe a versão da conta ganhar sempre: foi isso que fazia treino finalizado voltar aberto.
 - Ao mudar o formato do estado de um app, acrescente a migração em `migrate()`.
 - A chave de API do Firebase no HTML é pública por design. A segurança vem das regras do Firestore.
 
